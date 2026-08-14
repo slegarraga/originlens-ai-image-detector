@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use OriginLens, please cite it using the metadata below."
+title: "OriginLens: Local AI Image Detector"
+type: software
+authors:
+  - family-names: Legarraga
+    given-names: Sebastian
+    alias: slegarraga
+repository-code: "https://github.com/slegarraga/originlens-ai-image-detector"
+url: "https://github.com/slegarraga/originlens-ai-image-detector"
+license: MIT
+version: 1.0.0
+date-released: 2026-08-14

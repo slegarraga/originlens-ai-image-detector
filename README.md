@@ -9,6 +9,10 @@
   Every inference stays on the device. No account, telemetry, cloud API, or local server.
 </p>
 
+<p align="center">
+  Created by <a href="https://github.com/slegarraga">Sebastian Legarraga</a>.
+</p>
+
 OriginLens is an MIT-licensed Chrome Manifest V3 extension. It discovers ordinary
 webpage images—including dynamically inserted images, open shadow roots, and
 same-page frames—then attaches an accessible confidence badge to each eligible
@@ -166,6 +170,10 @@ See [MODEL_CARD.md](MODEL_CARD.md) for model-specific risks and
 [COMPLIANCE.md](COMPLIANCE.md) for a requirement-by-requirement audit.
 
 ## Lineage and license
+
+OriginLens was created and is maintained by
+[Sebastian Legarraga](https://github.com/slegarraga). GitHub's
+**Cite this repository** panel is backed by [CITATION.cff](CITATION.cff).
 
 OriginLens is derived from Sieve and retains its copyright notice and MIT terms.
 The classifier begins with the MIT-licensed

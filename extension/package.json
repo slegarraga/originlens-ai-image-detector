@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "Reproducible build and checks for the OriginLens local AI image detector",
+  "author": "Sebastian Legarraga (https://github.com/slegarraga)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/slegarraga/originlens-ai-image-detector.git"
+  },
   "scripts": {
     "build": "node build.mjs",
     "test": "node --test test/*.test.mjs",
