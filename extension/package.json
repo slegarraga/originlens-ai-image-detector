@@ -1,11 +1,15 @@
 {
-  "name": "sieve-extension",
-  "version": "0.1.0",
+  "name": "originlens-extension",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Build tooling for the Sieve local AI image detector Chrome extension",
+  "description": "Reproducible build and checks for the OriginLens local AI image detector",
   "scripts": {
-    "build": "node build.mjs"
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "verify": "node scripts/verify-extension.mjs",
+    "check": "npm test && npm run build && npm run verify",
+    "package:release": "npm run check && node scripts/package-extension.mjs"
   },
   "devDependencies": {
     "onnxruntime-web": "1.22.0"

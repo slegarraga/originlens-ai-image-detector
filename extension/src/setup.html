@@ -1,35 +1,109 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Sieve — Setup</title>
-    <style>
-      body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-             max-width: 620px; margin: 60px auto; padding: 0 20px; color: #1c2430; }
-      h1 { font-size: 22px; }
-      .bar { height: 10px; background: #e7ebf0; border-radius: 5px; overflow: hidden; margin: 18px 0; }
-      .bar > div { height: 100%; width: 0%; background: #3b82f6; transition: width 0.2s; }
-      button { padding: 8px 18px; border-radius: 8px; border: 1px solid #cbd5e1;
-               background: #3b82f6; color: white; font-size: 15px; cursor: pointer; }
-      button:disabled { background: #9db8dd; cursor: default; }
-      #status { color: #475569; min-height: 24px; }
-      .dev { margin-top: 40px; padding-top: 16px; border-top: 1px solid #e2e8f0; color: #64748b; font-size: 13px; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OriginLens · Verified model setup</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="setup.css" />
   </head>
-  <body>
-    <h1>Sieve — one-time model setup</h1>
-    <p>
-      Sieve needs to download its detection model once (~45&nbsp;MB). After this download,
-      everything runs entirely on your device — no image ever leaves your browser, and no
-      further downloads happen.
-    </p>
-    <div class="bar"><div id="progress"></div></div>
-    <p id="status">Ready to download.</p>
-    <button id="download">Download model</button>
-    <div class="dev">
-      <p>Developer: load a local .onnx file instead.</p>
-      <input type="file" id="localfile" accept=".onnx" />
-    </div>
+  <body class="setup-page">
+    <main class="setup-shell">
+      <header class="setup-masthead">
+        <div class="brand-lockup" aria-label="OriginLens">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">OriginLens</span>
+        </div>
+        <span class="setup-kicker">Private by construction</span>
+      </header>
+
+      <div class="setup-grid">
+        <section class="setup-intro" aria-labelledby="setup-title">
+          <p class="eyebrow"><b>01</b> One-time setup</p>
+          <h1 class="display" id="setup-title">Private detection starts with one verified file.</h1>
+          <p class="body-copy">
+            OriginLens needs a 43.8&nbsp;MB detector model once. Its exact size and SHA-256
+            are checked before storage. After setup, every score runs inside Chrome—no
+            uploads, cloud inference, telemetry, or local server.
+          </p>
+
+          <div class="setup-steps" aria-label="What setup does">
+            <div class="setup-step">
+              <span class="task-state" aria-hidden="true"></span>
+              <div>
+                <strong>Download the pinned model</strong>
+                <span>One public, versioned artifact—nothing selected dynamically.</span>
+              </div>
+            </div>
+            <div class="setup-step">
+              <span class="task-state" aria-hidden="true"></span>
+              <div>
+                <strong>Verify every byte</strong>
+                <span>Unexpected size or checksum means the file is rejected.</span>
+              </div>
+            </div>
+            <div class="setup-step">
+              <span class="task-state" aria-hidden="true"></span>
+              <div>
+                <strong>Keep inference offline</strong>
+                <span>The verified model stays in extension-owned browser storage.</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="setup-console" id="setup-console" aria-labelledby="console-title">
+          <div class="console-heading">
+            <div>
+              <p class="eyebrow">Detector file</p>
+              <h2 id="console-title">OriginLens FT1</h2>
+            </div>
+            <span class="signal-chip">Local</span>
+          </div>
+          <dl class="model-facts">
+            <dt>Architecture</dt><dd>ViT-S/16</dd>
+            <dt>Precision</dt><dd>FP16</dd>
+            <dt>Input</dt><dd>384 × 384</dd>
+            <dt>Decision line</dt><dd>65%</dd>
+            <dt>License</dt><dd>MIT</dd>
+          </dl>
+
+          <div class="progress-track">
+            <div class="progress-label" aria-hidden="true">
+              <span>Activation</span>
+              <span>Verified pipeline</span>
+            </div>
+            <label class="sr-only" for="progress">Model setup progress</label>
+            <progress id="progress" max="100" value="0">0%</progress>
+            <p class="setup-status" id="status" role="status" aria-live="polite">
+              Checking local model…
+            </p>
+          </div>
+
+          <div class="setup-actions">
+            <button class="button" id="download" type="button">Install verified model</button>
+          </div>
+
+          <p class="setup-privacy">
+            <svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true">
+              <path d="M2 7V5a5 5 0 0 1 10 0v2M1 7.5h12v7H1z" fill="none" stroke="currentColor" stroke-width="1.3"/>
+            </svg>
+            Page images are read from their original source and scored locally. OriginLens
+            never sends image bytes or results to its developer.
+          </p>
+
+          <details class="developer">
+            <summary>Reproducibility check</summary>
+            <p>
+              Select the pinned ONNX artifact manually. It must match the same byte length
+              and SHA-256 as the public model manifest.
+            </p>
+            <label class="sr-only" for="localfile">Select pinned ONNX model</label>
+            <input class="file-input" type="file" id="localfile" accept=".onnx,application/octet-stream" />
+          </details>
+        </aside>
+      </div>
+    </main>
     <script src="setup.js"></script>
   </body>
 </html>

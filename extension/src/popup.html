@@ -1,30 +1,99 @@
-<!DOCTYPE html>
-<html>
+<!doctype html>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <style>
-      body { font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-             width: 260px; margin: 0; padding: 14px; color: #1c2430; }
-      h1 { font-size: 15px; margin: 0 0 10px; }
-      .row { display: flex; justify-content: space-between; align-items: center; margin: 8px 0; }
-      .stat { font-weight: 700; }
-      #ep { color: #64748b; font-size: 12px; }
-      input[type="range"] { width: 130px; }
-      a { color: #3b82f6; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OriginLens</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="popup.css" />
   </head>
-  <body>
-    <h1>Sieve — AI Image Detector</h1>
-    <div class="row"><span>Enabled</span><input type="checkbox" id="enabled" /></div>
-    <div class="row"><span>Blur flagged images</span><input type="checkbox" id="blur" /></div>
-    <div class="row">
-      <span>Threshold <span id="thval"></span></span>
-      <input type="range" id="threshold" min="0.5" max="0.95" step="0.01" />
-    </div>
-    <div class="row"><span>Analyzed on this page</span><span class="stat" id="analyzed">–</span></div>
-    <div class="row"><span>Flagged as AI</span><span class="stat" id="flagged">–</span></div>
-    <div class="row"><span>Model</span><span id="ep">checking…</span></div>
-    <div class="row"><a href="#" id="setup">Model setup</a><a href="#" id="options">Options</a></div>
+  <body class="popup-page">
+    <main class="popup-shell">
+      <header class="popup-header">
+        <h1 class="brand-lockup" aria-label="OriginLens">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">OriginLens</span>
+        </h1>
+        <div class="popup-status">
+          <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+          <span id="model-status">Checking detector…</span>
+        </div>
+      </header>
+
+      <section class="popup-summary" aria-label="Current page results">
+        <div class="popup-summary__head" aria-hidden="true">
+          <span><b>01</b> Page signals</span>
+          <span class="signal-chip">Live view</span>
+        </div>
+        <div class="metric">
+          <span class="metric__label">Images scored</span>
+          <strong class="metric__value" id="analyzed">—</strong>
+        </div>
+        <div class="metric metric--signal">
+          <span class="metric__label">Above line</span>
+          <strong class="metric__value" id="flagged">—</strong>
+        </div>
+      </section>
+
+      <section class="popup-controls" aria-label="Detection controls">
+        <div class="section-heading" aria-hidden="true">
+          <span><b>02</b> Controls</span>
+          <span>On-device</span>
+        </div>
+        <div class="setting-row">
+          <div class="setting-row__copy">
+            <strong>Score page images</strong>
+            <small>Runs only when images approach the viewport.</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="enabled" />
+            <span class="switch__track" aria-hidden="true"></span>
+            <span class="sr-only">Enable image scoring</span>
+          </label>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-row__copy">
+            <strong>Protective blur</strong>
+            <small>Blur only images above the decision line.</small>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="blur" />
+            <span class="switch__track" aria-hidden="true"></span>
+            <span class="sr-only">Blur images above threshold</span>
+          </label>
+        </div>
+
+        <div class="threshold-control">
+          <div class="threshold-control__head">
+            <div>
+              <strong>Decision line</strong>
+              <button class="text-button" id="reset-threshold" type="button">Reset to 65%</button>
+            </div>
+            <output class="threshold-value" id="threshold-value" for="threshold">65%</output>
+          </div>
+          <label class="sr-only" for="threshold">AI evidence decision threshold</label>
+          <input class="range" id="threshold" type="range" min="0.50" max="0.95" step="0.01" />
+        </div>
+
+        <p class="popup-note">
+          Scores are evidence signals, not proof. The 65% line is the fixed bounty evaluation setting.
+        </p>
+
+        <div class="popup-actions">
+          <button class="button button--secondary" id="rescan" type="button">Rescan page</button>
+          <button class="button" id="setup" type="button">Model setup</button>
+        </div>
+      </section>
+
+      <footer class="popup-footer">
+        <span>Pixels stay local</span>
+        <nav aria-label="Extension links">
+          <a href="#" id="options">Settings</a>
+          <a href="#" id="source">Source</a>
+        </nav>
+      </footer>
+    </main>
     <script src="popup.js"></script>
   </body>
 </html>

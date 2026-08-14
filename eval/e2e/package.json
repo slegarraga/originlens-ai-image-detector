@@ -1,12 +1,14 @@
 {
-  "name": "sieve-e2e",
-  "version": "0.1.0",
+  "name": "originlens-e2e",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "e2e": "node run.mjs"
+    "e2e": "node run.mjs",
+    "offline": "node offline-smoke.mjs",
+    "ui": "node ui-smoke.mjs"
   },
   "devDependencies": {
-    "puppeteer": "^23.11.1"
+    "puppeteer": "25.7.0"
   }
 }

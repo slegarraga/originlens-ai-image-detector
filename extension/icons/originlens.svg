@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="OriginLens aperture mark">
+  <path fill="#282522" d="M12 8h76l28 28v84H12z"/>
+  <circle cx="64" cy="66" r="34" fill="#F4F0E6"/>
+  <path fill="#B43B2E" d="M27 60h74v12H27z"/>
+  <circle cx="64" cy="66" r="11" fill="#282522"/>
+  <path fill="#F4F0E6" d="M92 8h24v24z"/>
+</svg>

@@ -1,22 +1,303 @@
-.aid-badge {
-  position: absolute;
+:root {
+  --originlens-canvas: #111214;
+  --originlens-surface: #191a1e;
+  --originlens-raised: #202227;
+  --originlens-ink: #f4f5f7;
+  --originlens-soft: #a8abb3;
+  --originlens-dim: #777b84;
+  --originlens-rule: #353840;
+  --originlens-accent: #7188ff;
+  --originlens-signal: #ff715f;
+  --originlens-watch: #efbd63;
+  --originlens-positive: #55d3a2;
+}
+
+.originlens-badge {
+  appearance: none;
+  position: fixed;
   z-index: 2147483646;
-  padding: 2px 7px;
-  border-radius: 10px;
-  font: 600 11px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: rgba(30, 30, 30, 0.72);
-  color: #d8f5d0;
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 8px;
+  border: 1px solid var(--originlens-rule);
+  border-radius: 999px;
+  background: var(--originlens-surface);
+  color: var(--originlens-ink);
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.04), 0 8px 24px rgb(0 0 0 / 0.32);
+  font: 700 11px/1.2 "Avenir Next", Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.005em;
   cursor: pointer;
-  user-select: none;
   pointer-events: auto;
-  backdrop-filter: blur(2px);
+  user-select: none;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
 }
 
-.aid-badge.aid-flagged {
-  background: rgba(180, 32, 32, 0.88);
-  color: #fff;
+.originlens-badge::before {
+  content: "";
+  position: absolute;
+  inset: -8px;
 }
 
-img.aid-blurred {
-  filter: blur(18px) saturate(0.6) !important;
+.originlens-badge::after {
+  content: "";
+  position: relative;
+  order: -1;
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 2px;
+  background: var(--originlens-positive);
+  box-shadow: 0 0 0 3px rgb(85 211 162 / 0.1);
+}
+
+.originlens-badge:hover {
+  border-color: #545862;
+  background: var(--originlens-raised);
+  transform: translateY(-1px);
+}
+
+.originlens-badge:focus-visible {
+  outline: 3px solid rgb(113 136 255 / 0.72);
+  outline-offset: 2px;
+}
+
+.originlens-badge.is-flagged {
+  border-color: var(--originlens-signal);
+  background: #2a1718;
+  color: #fff4f1;
+}
+
+.originlens-badge.is-flagged::after {
+  background: var(--originlens-signal);
+  box-shadow: 0 0 0 3px rgb(255 113 95 / 0.12);
+}
+
+.originlens-badge.is-uncertain {
+  border-color: rgb(239 189 99 / 0.64);
+  background: #272117;
+  color: #fff4d9;
+}
+
+.originlens-badge.is-uncertain::after {
+  background: var(--originlens-watch);
+  box-shadow: 0 0 0 3px rgb(239 189 99 / 0.12);
+}
+
+.originlens-badge.is-pending,
+.originlens-badge.is-error {
+  border-style: dashed;
+  font-weight: 650;
+}
+
+.originlens-badge.is-pending::after {
+  background: var(--originlens-accent);
+  box-shadow: 0 0 0 3px rgb(113 136 255 / 0.12);
+  animation: originlens-pulse 1.35s ease-in-out infinite;
+}
+
+.originlens-badge.is-error {
+  border-color: rgb(255 113 95 / 0.58);
+  color: #ffb0a4;
+}
+
+.originlens-badge.is-error::after {
+  background: var(--originlens-signal);
+}
+
+.originlens-panel {
+  position: fixed;
+  z-index: 2147483647;
+  box-sizing: border-box;
+  max-height: min(460px, calc(100vh - 24px));
+  overflow: auto;
+  padding: 19px;
+  border: 1px solid var(--originlens-rule);
+  border-radius: 14px;
+  background: var(--originlens-surface);
+  color: var(--originlens-ink);
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.03), 0 24px 64px rgb(0 0 0 / 0.42);
+  color-scheme: dark;
+  font-family: "Avenir Next", Inter, system-ui, sans-serif;
+  text-align: left;
+  animation: originlens-panel-in 150ms ease-out both;
+}
+
+.originlens-panel::after {
+  content: "";
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--originlens-rule);
+  box-shadow: -8px 0 var(--originlens-rule), 0 8px #292c32, -8px 8px #292c32;
+}
+
+.originlens-panel[hidden],
+.originlens-badge[hidden] {
+  display: none !important;
+}
+
+.originlens-panel__eyebrow {
+  margin: 0 28px 9px 0;
+  color: var(--originlens-dim);
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.09em;
+}
+
+.originlens-panel__title {
+  margin: 0;
+  color: var(--originlens-ink);
+  font: 730 19px/1.18 "Avenir Next", Inter, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.originlens-panel__score {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 16px 0 10px;
+  color: var(--originlens-accent);
+  font-size: 34px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 1;
+}
+
+.originlens-panel__score span {
+  color: var(--originlens-soft);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.originlens-panel__note {
+  margin: 0;
+  color: var(--originlens-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.originlens-panel__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  margin: 16px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--originlens-rule);
+  border-radius: 8px;
+  background: var(--originlens-raised);
+  font-size: 10.5px;
+}
+
+.originlens-panel__facts dt,
+.originlens-panel__facts dd {
+  min-width: 0;
+  padding: 7px 9px;
+  border-bottom: 1px solid var(--originlens-rule);
+}
+
+.originlens-panel__facts dt:nth-last-of-type(1),
+.originlens-panel__facts dd:nth-last-of-type(1) {
+  border-bottom: 0;
+}
+
+.originlens-panel__facts dt {
+  color: var(--originlens-dim);
+}
+
+.originlens-panel__facts dd {
+  margin: 0;
+  color: var(--originlens-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+}
+
+.originlens-panel__subhead {
+  margin: 17px 0 7px;
+  color: var(--originlens-soft);
+  font-size: 10px;
+  font-weight: 720;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.originlens-panel__evidence {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: var(--originlens-soft);
+  font-size: 10.5px;
+  line-height: 1.4;
+  list-style: none;
+}
+
+.originlens-panel__evidence li {
+  padding: 8px 9px;
+  border: 1px dashed var(--originlens-rule);
+  border-radius: 7px;
+  background: var(--originlens-canvas);
+}
+
+.originlens-panel__action {
+  appearance: none;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--originlens-accent);
+  border-radius: 9px;
+  background: var(--originlens-accent);
+  color: #111427;
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.16);
+  font: 750 11px/1.2 "Avenir Next", Inter, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.originlens-panel__action:hover {
+  background: #91a3ff;
+}
+
+.originlens-panel__action:active {
+  transform: translateY(1px);
+}
+
+.originlens-panel__action:focus-visible {
+  outline: 3px solid rgb(113 136 255 / 0.72);
+  outline-offset: 2px;
+}
+
+img.originlens-blurred {
+  filter: blur(18px) saturate(0.58) !important;
+}
+
+@keyframes originlens-pulse {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 1; }
+}
+
+@keyframes originlens-panel-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .originlens-badge,
+  .originlens-panel {
+    animation: none;
+    transition: none;
+  }
+
+  .originlens-badge:hover {
+    transform: none;
+  }
 }

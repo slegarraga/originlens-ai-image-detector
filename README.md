@@ -1,94 +1,177 @@
-# Sieve — Local AI Image Detector for Chrome
+<p align="center">
+  <img src="extension/icons/originlens.svg" width="112" height="112" alt="OriginLens aperture mark">
+</p>
 
-A Manifest V3 Chrome extension that detects AI-generated images **entirely on-device**.
-No cloud inference, no external APIs, no local server. Images never leave your browser.
+<h1 align="center">OriginLens</h1>
 
-Built for the [poidh local-AI challenge](https://poidh.xyz/arbitrum/bounty/323). MIT licensed.
+<p align="center">
+  Calm, local evidence for likely AI-generated images in Chrome.<br>
+  Every inference stays on the device. No account, telemetry, cloud API, or local server.
+</p>
 
-## Results
+OriginLens is an MIT-licensed Chrome Manifest V3 extension. It discovers ordinary
+webpage images—including dynamically inserted images, open shadow roots, and
+same-page frames—then attaches an accessible confidence badge to each eligible
+image. Click a badge to inspect the score, evidence source, inference backend,
+and limitations.
 
-Held-out proxy benchmark: 36,384 images — SynthBuster (9 commercial 2023 generators,
-never trained on), OpenFake test (2026 frontier: GPT Image 2, Midjourney v7,
-Nano Banana Pro, Flux.2, …), OpenFake reddit (in-the-wild, never trained on),
-COCO val2017 + OpenFake reals. Scored at the fixed **0.65** confidence threshold.
+The default operating point is **65%**, matching
+[POIDH Arbitrum bounty #323](https://poidh.xyz/arbitrum/bounty/323).
+A score is evidence, not proof: OriginLens deliberately says “likely” and never
+presents the output as a factual authorship verdict.
 
-| condition | balanced accuracy | AI recall | real-photo accuracy |
-|---|---|---|---|
-| clean | **91.3%** | 85.6% | 97.1% |
-| web (≤768px, JPEG q60) | **87.3%** | 78.8% | 95.7% |
-| hard (≤512px, JPEG q40) | **84.6%** | 74.1% | 95.0% |
+<p align="center">
+  <img src="docs/screenshots/setup-ready.png" width="960" alt="OriginLens verified-model setup showing local WebGPU ready state">
+</p>
 
-For reference, the stock Community Forensics base model scores 75.8 / 65.9 / 56.5
-under the same protocol (its detection rate on GPT Image 2 is 7%; ours is >90%).
-Inference: ~91ms/image end-to-end (WebGPU, Apple Silicon), ~30ms model time.
+## What makes it different
 
-## How it works
+- **Local by construction.** Image preprocessing, metadata inspection, and neural
+  inference run inside the extension.
+- **Offline after setup.** The 43.8 MB public model is downloaded once, verified
+  by byte length and SHA-256, and stored in Origin Private File System (OPFS).
+- **Two local backends.** Hardware WebGPU is preferred; SIMD WebAssembly is an
+  automatic fallback.
+- **Evidence before verdict.** Bounded C2PA/generator strings are shown only as
+  unverified embedded claims. They never change the neural score or bypass
+  inference; missing metadata never counts as evidence of a real photo.
+- **Quiet on real pages.** Viewport-aware scheduling, deduplicated in-flight work,
+  a bounded result cache, and a single serial inference queue avoid page jank.
+- **Auditable supply chain.** The model and all three runtime artifacts are pinned
+  by exact hashes; setup rejects anything else.
+- **Accessible controls.** Keyboard-operable badges, visible focus, labelled
+  controls, reduced-motion support, and an explicit uncertainty state.
 
-- A content script finds images on the page as they approach the viewport
-  (IntersectionObserver + MutationObserver for dynamic content).
-- The extension service worker orchestrates a queue with caching; an offscreen
-  document fetches image bytes (host permissions bypass CORS, usually a browser
-  cache hit), decodes, and preprocesses them.
-- Inference runs in ONNX Runtime Web on **WebGPU**, falling back to **WASM (SIMD)**
-  on machines without WebGPU. The model is a ViT-S/16 initialized from
-  [Community Forensics](https://github.com/JeongsooP/Community-Forensics)
-  (Park & Owens, CVPR 2025, MIT) and fine-tuned on modern generator outputs
-  (GPT Image, Midjourney v7, Flux, Nano Banana, …) with heavy web-realistic
-  degradation augmentation (JPEG recompression, rescaling).
-- Every analyzed image gets a confidence badge; images at or above the
-  threshold (default **65%**) are flagged as AI and optionally blurred.
-  Click a badge to toggle the blur.
-- Model weights (~45 MB) are downloaded **once** during setup from a pinned,
-  checksummed URL and stored in OPFS. After that the extension runs fully
-  offline and never downloads anything again.
+## Evaluation
 
-## Install (from source)
+### Held-out model benchmark
 
-Requirements: Node.js ≥ 20, Chrome ≥ 124.
+The exact pinned FT1 weight was produced and evaluated by the upstream
+[Sieve](https://github.com/Phineas1500/sieve-ai-image-detector) project on a
+36,384-image proxy benchmark disjoint from training. The benchmark combines
+SynthBuster, OpenFake test/reddit, COCO val2017, and OpenFake real images. These
+are upstream-reported results at the frozen 0.65 threshold:
+
+| Condition | Balanced accuracy | AI recall | Real-photo accuracy |
+|---|---:|---:|---:|
+| Clean | **91.3%** | 85.6% | 97.1% |
+| Web: ≤768 px, JPEG q60 | **87.3%** | 78.8% | 95.7% |
+| Hard: ≤512 px, JPEG q40 | **84.6%** | 74.1% | 95.0% |
+
+OriginLens does not relabel these numbers as a new benchmark. It pins the exact
+evaluated artifact and independently verifies extension behavior, preprocessing,
+backend parity, and UI integration. See [BENCHMARK.md](BENCHMARK.md) for the
+evidence boundary, commands, smoke-set results, and limitations.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  A["Webpage &lt;img&gt;"] --> B["Viewport-aware discovery"]
+  B --> C["MV3 service worker<br/>dedupe + bounded LRU"]
+  C --> D["Offscreen document"]
+  D --> E["Bounded metadata hint scan"]
+  E --> F["ViT-S/16 @ 384<br/>always runs"]
+  F --> G["WebGPU"]
+  F --> H["WASM SIMD fallback"]
+  E -. "unverified hints" .-> I["Confidence badge + evidence panel"]
+  G --> I
+  H --> I
+  J["One-time public weight download"] --> K["size + SHA-256 verification"]
+  K --> L["OPFS model store"]
+  L --> D
+```
+
+Only the setup step downloads an inference asset. ONNX Runtime code and WASM are
+packaged with the extension; the model is read from OPFS on later launches.
+
+## Install from source
+
+Requirements: Chrome 124+, Node.js 20+, and npm.
 
 ```bash
-cd extension
-npm install       # pulls onnxruntime-web (pinned)
-npm run build     # copies the ORT runtime into extension/vendor/ort/
+git clone https://github.com/slegarraga/originlens-ai-image-detector.git
+cd originlens-ai-image-detector/extension
+npm ci
+npm run check
+
+# Optional deterministic distributable + SHA256SUMS
+npm run package:release
 ```
 
 Then:
 
-1. Open `chrome://extensions`, enable **Developer mode**.
-2. **Load unpacked** → select the `extension/` directory.
-3. The setup tab opens automatically (or click the extension icon → *Model setup*).
-   Press **Download model** and wait for "Sieve is active".
-4. Browse. Badges appear on analyzed images; the popup shows per-page stats
-   and lets you adjust the threshold (bounty evaluation: 65%).
+1. Open `chrome://extensions`.
+2. Enable **Developer mode**.
+3. Choose **Load unpacked** and select the repository's `extension` directory.
+4. Open OriginLens and select **Set up local model**.
+5. Download the pinned model, or choose the same file manually. Setup will accept
+   it only if both size and SHA-256 match.
+6. After “Offline ready” appears, disable the network and test any already
+   available page; inference requires no further asset download.
 
-## Reproducing the model
+Pinned model:
 
-Training runs on [Modal](https://modal.com) (`training/modal_app.py`):
+| Field | Value |
+|---|---|
+| File | `ft1_best_fp16.onnx` |
+| Bytes | `43,779,538` |
+| SHA-256 | `87277637277f7d4f82222f0aaf1b4b114132ca13e5e4f02f71a65693e9606aed` |
+| Source | [Sieve v0.1.0 release](https://github.com/Phineas1500/sieve-ai-image-detector/releases/tag/v0.1.0) |
+
+## Verify
 
 ```bash
-pip install modal
-modal run training/modal_app.py::download_all   # eval + training datasets
-modal run training/modal_app.py::run_eval       # zero-shot baseline
-# fine-tuning + calibration + ONNX export: see training/README (in progress)
+# Static policy, unit, hash, icon, CSP, and build checks
+cd extension
+npm ci
+npm run check
+
+# Real Chrome extension + model smoke tests
+cd ../eval/e2e
+npm ci
+npx puppeteer browsers install chrome
+npm run e2e -- --download --headless
+npm run e2e -- --model /absolute/path/to/ft1_best_fp16.onnx --headless
+npm run e2e -- --model /absolute/path/to/ft1_best_fp16.onnx --headless --disable-gpu
+npm run offline -- --model /absolute/path/to/ft1_best_fp16.onnx
+npm run ui -- --model /absolute/path/to/ft1_best_fp16.onnx
 ```
 
-Evaluation data: SynthBuster (Zenodo), COCO val2017, and capped subsets of
-OpenFake test/reddit splits. Training data: OpenFake train subset + real photo
-datasets. Datasets are used under their respective licenses and are not
-redistributed with this repository.
+Use `--out /absolute/path/scores.json` with `npm run e2e` only when you want
+to save scores. Full details are in [BENCHMARK.md](BENCHMARK.md).
 
-## Repository layout
+## Privacy and permissions
 
-```
-extension/            the Chrome extension (load this directory unpacked)
-  src/                service worker, offscreen inference, content script, UI
-  vendor/ort/         ONNX Runtime Web (copied by npm run build, not committed)
-  model_manifest.json pinned model URL + sha256 + calibration constants
-training/             Modal pipeline: datasets, eval, fine-tune, ONNX export
-  vendor/             Community Forensics model code (MIT, J. Park)
-```
+OriginLens has no analytics endpoint and no account system. It stores only the
+model, user settings, and a bounded local result cache. The broad HTTP/HTTPS host
+permission is necessary to discover and read webpage images in a content script;
+it is not used to transmit images elsewhere. See [PRIVACY.md](PRIVACY.md) for the
+complete data and network inventory.
 
-## License
+## Scope and limitations
 
-MIT. Vendored Community Forensics code is MIT (Copyright Jeongsoo Park).
-ONNX Runtime Web is MIT (Microsoft).
+- Scores can be wrong, especially after crops, screenshots, heavy edits,
+  aggressive compression, or for generators not represented by evaluation data.
+- OriginLens analyzes eligible `<img>` elements. It does not currently analyze
+  CSS backgrounds, canvas pixels, video frames, PDFs, or closed shadow roots.
+- Images below the configured minimum size are skipped. Every image that reaches
+  a completed analysis receives a score or an explicit error state.
+- Do not use a score as the sole basis for moderation, journalism, employment,
+  legal, financial, or other consequential decisions.
+- Provenance credentials can be removed. Their absence says nothing about whether
+  an image is real.
+
+See [MODEL_CARD.md](MODEL_CARD.md) for model-specific risks and
+[COMPLIANCE.md](COMPLIANCE.md) for a requirement-by-requirement audit.
+
+## Lineage and license
+
+OriginLens is derived from Sieve and retains its copyright notice and MIT terms.
+The classifier begins with the MIT-licensed
+[Community Forensics](https://github.com/JeongsooP/Community-Forensics)
+ViT-S/16 by Jeongsoo Park and Andrew Owens, then uses Sieve's FT1 fine-tune.
+Third-party attributions and font licenses are recorded in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Code is licensed under [MIT](LICENSE).

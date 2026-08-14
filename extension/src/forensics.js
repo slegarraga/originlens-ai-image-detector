@@ -1,73 +1,108 @@
-// Metadata forensics: high-precision structural markers of AI generation.
-// Runs before model inference; a hit short-circuits to 0.99 confidence.
+// Bounded, non-decisive metadata hints.
 //
-// Only unambiguous, structural markers are used. Brand-name strings
-// ("OpenAI", "Midjourney", ...) are deliberately excluded: real news photos
-// about AI companies carry those words in XMP captions, and false positives
-// are far more costly than missed metadata (the model still runs on misses).
+// These checks surface embedded claims alongside the neural score. They never
+// change that score or bypass inference because raw metadata strings are not a
+// substitute for C2PA signature and trust-chain validation. Missing metadata
+// never counts as evidence that an image is real.
 
-// Markers are byte arrays; PNG text-chunk keys are followed by a NUL (0x00)
-// separator, which must be matched exactly.
-function ascii(s) {
-  const out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i) & 0xff;
-  return out;
+const MAX_SCAN_BYTES = 1_048_576;
+const C2PA_TRAINED = ascii("http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia");
+const C2PA_COMPOSITE = ascii("compositeWithTrainedAlgorithmicMedia");
+const PNG_PARAMETERS = [ascii("tEXtparameters\0"), ascii("iTXtparameters\0")];
+const PNG_PROMPT = [ascii("tEXtprompt\0"), ascii("iTXtprompt\0")];
+const PNG_WORKFLOW = [ascii("tEXtworkflow\0"), ascii("iTXtworkflow\0")];
+
+function ascii(value) {
+  return Uint8Array.from(value, (character) => character.charCodeAt(0) & 0xff);
 }
 
-const NUL = 0;
-
-function concatBytes(...parts) {
-  const len = parts.reduce((a, p) => a + (typeof p === "number" ? 1 : p.length), 0);
-  const out = new Uint8Array(len);
-  let o = 0;
-  for (const p of parts) {
-    if (typeof p === "number") out[o++] = p;
-    else {
-      out.set(p, o);
-      o += p.length;
+function indexOfBytes(haystack, needle, from = 0) {
+  if (!needle.length || needle.length > haystack.length) return -1;
+  const last = haystack.length - needle.length;
+  outer: for (let index = Math.max(0, from); index <= last; index++) {
+    if (haystack[index] !== needle[0]) continue;
+    for (let offset = 1; offset < needle.length; offset++) {
+      if (haystack[index + offset] !== needle[offset]) continue outer;
     }
+    return index;
   }
-  return out;
+  return -1;
 }
 
-const COMPILED = [
-  // C2PA digitalSourceType URIs — only ever appear inside content-credential
-  // manifests (JPEG APP11 JUMBF / PNG caBX), never in pixel data.
-  { pat: ascii("http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia"), reason: "c2pa:trainedAlgorithmicMedia" },
-  { pat: ascii("compositeWithTrainedAlgorithmicMedia"), reason: "c2pa:compositeWithTrainedAlgorithmicMedia" },
-  // Stable Diffusion WebUI: tEXt chunk keyed "parameters" (key + NUL).
-  { pat: concatBytes(ascii("tEXtparameters"), NUL), reason: "png:sd-parameters" },
-  { pat: concatBytes(ascii("iTXtparameters"), NUL), reason: "png:sd-parameters" },
-  // ComfyUI embeds its node graph as JSON under "prompt"/"workflow" keys.
-  { pat: concatBytes(ascii("tEXtprompt"), NUL, ascii('{"')), reason: "png:comfyui-prompt" },
-  { pat: concatBytes(ascii("tEXtworkflow"), NUL, ascii('{"')), reason: "png:comfyui-workflow" },
-  { pat: concatBytes(ascii("iTXtprompt"), NUL), reason: "png:comfyui-prompt" },
-  { pat: concatBytes(ascii("iTXtworkflow"), NUL), reason: "png:comfyui-workflow" },
-];
+function decodeWindow(bytes, start, length = 65_536) {
+  const end = Math.min(bytes.length, Math.max(0, start) + length);
+  return new TextDecoder("latin1").decode(bytes.subarray(Math.max(0, start), end)).toLowerCase();
+}
 
-function indexOfBytes(hay, pat) {
-  const n = hay.length - pat.length;
-  const first = pat[0];
-  outer: for (let i = 0; i <= n; i++) {
-    if (hay[i] !== first) continue;
-    for (let j = 1; j < pat.length; j++) {
-      if (hay[i + j] !== pat[j]) continue outer;
-    }
-    return i;
+function evidence(reason, label, kind) {
+  return { reason, label, kind, verification: "unverified" };
+}
+
+function findFirst(bytes, patterns) {
+  for (const pattern of patterns) {
+    const index = indexOfBytes(bytes, pattern);
+    if (index >= 0) return index + pattern.length;
   }
   return -1;
 }
 
 /**
- * @param {Uint8Array} bytes raw image file bytes
- * @returns {{hit: boolean, reason?: string}}
+ * Inspect a bounded byte prefix for unverified embedded generator claims.
+ *
+ * @param {Uint8Array|ArrayBuffer} input
+ * @returns {{hit: boolean, reason?: string, evidence: Array<object>}}
  */
-export function sniffMetadata(bytes) {
-  // Cap the scan: metadata lives in the head of the file. 512KB covers even
-  // bloated XMP/C2PA blocks while keeping worst-case cost trivial.
-  const head = bytes.length > 524288 ? bytes.subarray(0, 524288) : bytes;
-  for (const { pat, reason } of COMPILED) {
-    if (indexOfBytes(head, pat) !== -1) return { hit: true, reason };
+export function sniffMetadata(input) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
+  const head = bytes.length > MAX_SCAN_BYTES ? bytes.subarray(0, MAX_SCAN_BYTES) : bytes;
+
+  if (indexOfBytes(head, C2PA_TRAINED) >= 0) {
+    const item = evidence(
+      "c2pa:trainedAlgorithmicMedia",
+      "Unverified embedded C2PA claim: trained-algorithmic media",
+      "provenance",
+    );
+    return { hit: true, reason: item.reason, evidence: [item] };
   }
-  return { hit: false };
+
+  if (indexOfBytes(head, C2PA_COMPOSITE) >= 0) {
+    const item = evidence(
+      "c2pa:compositeWithTrainedAlgorithmicMedia",
+      "Unverified embedded C2PA claim: AI-composited image",
+      "provenance",
+    );
+    return { hit: true, reason: item.reason, evidence: [item] };
+  }
+
+  const parametersAt = findFirst(head, PNG_PARAMETERS);
+  if (parametersAt >= 0) {
+    const payload = decodeWindow(head, parametersAt);
+    const tokens = ["steps:", "sampler:", "cfg scale:", "seed:", "model hash:"];
+    const matches = tokens.reduce((count, token) => count + Number(payload.includes(token)), 0);
+    if (matches >= 2) {
+      const item = evidence(
+        "png:sd-parameters",
+        "Unverified embedded Stable Diffusion parameters",
+        "metadata",
+      );
+      return { hit: true, reason: item.reason, evidence: [item] };
+    }
+  }
+
+  for (const [patterns, reason, label] of [
+    [PNG_WORKFLOW, "png:comfyui-workflow", "Embedded ComfyUI workflow"],
+    [PNG_PROMPT, "png:comfyui-prompt", "Embedded ComfyUI prompt graph"],
+  ]) {
+    const payloadAt = findFirst(head, patterns);
+    if (payloadAt < 0) continue;
+    const payload = decodeWindow(head, payloadAt);
+    if (payload.includes("class_type") || payload.includes("ksampler")) {
+      const item = evidence(reason, `Unverified ${label.toLowerCase()}`, "metadata");
+      return { hit: true, reason: item.reason, evidence: [item] };
+    }
+  }
+
+  return { hit: false, evidence: [] };
 }
+
+export const FORENSICS_LIMIT_BYTES = MAX_SCAN_BYTES;
